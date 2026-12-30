@@ -1,0 +1,27 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MSPSubmission.precision_main",
+    "MSPSubmission.sunflower",
+    "MSPSubmission.main_result",
+    "MSPSubmission.conditional_work",
+    "MSPSubmission.uniform",
+    "MSPSubmission.width_three",
+    "MSPSubmission.exact_count",
+    "MSPSubmission.qualitative",
+    "MSPSubmission.joint_accuracy",
+    "MSPSubmission.joint_work"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "external_kernels": {
+    "con-ron": [
+      "con-ron",
+      "--jobs=3"
+    ]
+  }
+}

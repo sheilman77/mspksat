@@ -1,4 +1,9 @@
-import MSP
+module
+
+public import MSP
+public meta import MSP
+
+@[expose] public section
 
 /-!
 # Executable tests
@@ -18,6 +23,12 @@ def pairClause (i : ℕ) : Clause := {(0,true),(i+1,true)}
 def star (n : ℕ) : Form := (range n).image pairClause
 def summary (x : Pick) := x.map fun (A,C,c) =>
   (A.card,C.card,c,(scope (petals A C)).card)
+
+-- Lemma 2.1. The ten negative occurrences at width three outnumber
+-- the nine positive ones globally, but only the binary clauses qualify.
+def mixedWidth : Form := star 9 ∪ (range 10).image
+  (fun i => ({(0,false),(2*i+10,true),(2*i+11,true)} : Clause))
+#guard (StrongSearch.extract mixedWidth 2 2 0).2 == ({(0,true)} : Clause)
 
 #guard strongH 2 2 2 == 10
 #guard strongCut 2 10 == 40

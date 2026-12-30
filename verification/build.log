@@ -1,0 +1,56 @@
+✔ [4245/4304] Built MSPModel (1.8s)
+⚠ [4247/4304] Built Challenge (2.5s)
+warning: Challenge.lean:585:8: declaration uses `sorry`
+warning: Challenge.lean:604:8: declaration uses `sorry`
+warning: Challenge.lean:615:8: declaration uses `sorry`
+warning: Challenge.lean:629:8: declaration uses `sorry`
+warning: Challenge.lean:637:8: declaration uses `sorry`
+warning: Challenge.lean:653:8: declaration uses `sorry`
+warning: Challenge.lean:671:8: declaration uses `sorry`
+warning: Challenge.lean:685:8: declaration uses `sorry`
+warning: Challenge.lean:705:8: declaration uses `sorry`
+warning: Challenge.lean:721:8: declaration uses `sorry`
+✔ [4250/4304] Built JointModel (1.5s)
+✔ [4252/4304] Built MSP (6.0s)
+✔ [4255/4304] Built Examples (1.0s)
+✔ [4258/4304] Built Reverse (2.1s)
+✔ [4260/4304] Built TreeRate (2.1s)
+✔ [4262/4304] Built Joint (2.3s)
+✔ [4264/4304] Built Triple (2.7s)
+✔ [4266/4304] Built Discard (1.5s)
+✔ [4268/4304] Built JointWork (1.3s)
+✔ [4270/4304] Built Scale (1.8s)
+✔ [4272/4304] Built Race (2.1s)
+✔ [4274/4304] Built Subpower (1.0s)
+✔ [4276/4304] Built Sharp (1.3s)
+✔ [4278/4304] Built Rates (1.5s)
+✔ [4280/4304] Built FastExamples (2.0s)
+✔ [4282/4304] Built UniformModel (1.1s)
+✔ [4284/4304] Built Actual (1.3s)
+✔ [4286/4304] Built PriceInput (1.0s)
+✔ [4288/4304] Built Uniform (1.4s)
+✔ [4290/4304] Built Full (1.0s)
+✔ [4292/4304] Built TableCost (1.2s)
+✔ [4294/4304] Built ExtendedExamples (1.2s)
+✔ [4297/4304] Built Precision (1.7s)
+✔ [4299/4304] Built Solution (1.2s)
+ℹ [4302/4304] Built Audit (1.0s)
+info: Audit.lean:39:0: 'MSPSubmission.precision_main' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:40:0: 'MSPSubmission.sunflower' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:41:0: 'MSPSubmission.main_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:42:0: 'MSPSubmission.conditional_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:43:0: 'MSPSubmission.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:44:0: 'MSPSubmission.width_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:45:0: 'MSPSubmission.exact_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:46:0: 'MSPSubmission.qualitative' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:47:0: 'MSPSubmission.joint_accuracy' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:48:0: 'MSPSubmission.joint_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:49:0: 'MSP.Fast.run_with_counter' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:50:0: 'MSP.Fast.overhead_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:51:0: 'MSP.Triple.paths' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:52:0: 'MSP.Reverse.matching_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:53:0: 'MSP.Joint.mean_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:54:0: 'MSP.Joint.variance_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:55:0: 'MSP.Joint.rationalEstimate_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Audit.lean:57:0: All 817 theorem declarations in 22 modules passed. Axioms used: [propext, Classical.choice, Quot.sound]
+Build completed successfully (4304 jobs).

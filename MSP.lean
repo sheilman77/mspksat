@@ -1,23 +1,14 @@
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.Finset.Prod
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.NormNum
-import Mathlib.Logic.Equiv.Finset
-import Mathlib.Data.Finset.Basic
-import Mathlib.Algebra.Order.Field.Rat
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
+module
+
+public import MSPModel
+
+@[expose] public section
 
 /-!
 # Mechanistic Estimation for k-SAT
 
-Lean 4.21.0 with Mathlib v4.21.0. This file contains the proof for sunflowers
-with pairwise variable-disjoint petals. It has no local imports.
+Lean 4.37.0 with Mathlib v4.37.0. This file contains the proof for sunflowers
+with pairwise variable-disjoint petals. The estimator and its cost model are in `MSPModel.lean`.
 
 The main statement is `MSP.matching_sampling`. It collects the additive
 and squared error estimates, dyadic output, tree size and query size.
@@ -33,18 +24,11 @@ section
 The distinct-variable hypothesis excludes tautologies in a finite set of literals. -/
 namespace MSP
 
-abbrev Lit := ℕ × Bool
-abbrev Clause := Finset Lit
-abbrev Form := Finset Clause
-def vars (Q : Clause) : Finset ℕ := Q.image Prod.fst
 def Clean (Q : Clause) : Prop := Set.InjOn Prod.fst (Q : Set Lit)
 def Hits (a : ℕ → Bool) (Q : Clause) : Prop := ∃ l ∈ Q, a l.1 = l.2
 def Sat (a : ℕ → Bool) (F : Form) : Prop := ∀ Q ∈ F, Hits a Q
 def deg (F : Form) (c : ℕ) (C : Clause) : ℕ :=
   (F.filter fun Q => Q.card = c ∧ C ⊆ Q).card
-def vdeg (F : Form) (c x : ℕ) : ℕ :=
-  (F.filter fun Q => Q.card = c ∧ x ∈ vars Q).card
-def petals (A : Form) (C : Clause) : Form := A.image (fun Q => Q \ C)
 
 end MSP
 end
@@ -144,9 +128,6 @@ apply to the original enumeration order as well.
 namespace MSP
 open Finset
 
-def orderedClauses (F : Form) : List Clause :=
-  F.sort (Encodable.encode' Clause ⁻¹'o (· ≤ ·))
-
 @[simp] theorem orderedClauses_spec (F : Form) : (orderedClauses F).toFinset = F := by
   simp [orderedClauses]
 
@@ -161,13 +142,7 @@ def orderedClauses (F : Form) : List Clause :=
 theorem orderedClauses_nodup (F : Form) : (orderedClauses F).Nodup :=
   Finset.sort_nodup _ _
 
-/-- The order of scanning is from the tail toward the head. -/
-def greedyScan (C : Clause) : List Clause → Form × Finset ℕ
-  | [] => (∅, ∅)
-  | Q :: L =>
-    let p := greedyScan C L
-    let V := vars (Q \ C)
-    if Disjoint V p.2 then (insert Q p.1, V ∪ p.2) else p
+/- The order of scanning is from the tail toward the head. -/
 
 theorem greedyScan_spec (C : Clause) (L : List Clause) :
     (greedyScan C L).1 ⊆ L.toFinset ∧
@@ -181,7 +156,7 @@ theorem greedyScan_spec (C : Clause) (L : List Clause) :
     obtain ⟨sub, pack, used, cov⟩ := ih
     rw [greedyScan, List.toFinset_cons]
     by_cases h : Disjoint (vars (Q \ C)) (greedyScan C L).2
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       refine ⟨insert_subset_insert Q sub, ?_, ?_, ?_⟩
       · have good : ∀ R ∈ (greedyScan C L).1,
             Disjoint (vars (Q \ C)) (vars (R \ C)) := by
@@ -204,15 +179,13 @@ theorem greedyScan_spec (C : Clause) (L : List Clause) :
         rcases cov R hr with hsel | ⟨x, hx, hx'⟩
         · exact Or.inl (mem_insert_of_mem hsel)
         · exact Or.inr ⟨x, mem_union_right _ hx, hx'⟩
-    · simp only [if_neg h]
+    · simp only [ite_eq_right h]
       refine ⟨sub.trans (subset_insert Q _), pack, used, ?_⟩
       intro R hR
       rcases mem_insert.mp hR with rfl | hr
       · obtain ⟨x,hx,hy⟩ := not_disjoint_iff.mp h
         exact Or.inr ⟨x,hy,hx⟩
       · exact cov R hr
-
-def greedy (F : Form) (C : Clause) : Form := (greedyScan C (orderedClauses F)).1
 
 theorem greedy_sub (F : Form) (C : Clause) : greedy F C ⊆ F := by
   simpa only [greedy, orderedClauses_spec] using (greedyScan_spec C (orderedClauses F)).1
@@ -251,9 +224,7 @@ theorem greedy_cover (F : Form) (C : Clause) (k K : ℕ)
   obtain ⟨bound, cov⟩ := greedyVars_spec F C k width hne
   exact ⟨greedyVars F C, bound.trans (Nat.mul_le_mul_left k h.le), cov⟩
 
-/-- A deterministic truncation when only h members of a large packing are wanted. -/
-def firstClauses (F : Form) (h : ℕ) : Form :=
-  ((orderedClauses F).take h).toFinset
+/- A deterministic truncation when only h members of a large packing are wanted. -/
 
 theorem firstClauses_sub (F : Form) (h : ℕ) : firstClauses F h ⊆ F := by
   intro Q hQ
@@ -280,8 +251,6 @@ the residual width r. We never count two signs as disjoint variables.
 -/
 namespace MSP
 open Finset
-
-def strongCut (j h : ℕ) : ℕ := 2 ^ j * (j - 1).factorial * h ^ (j - 1)
 
 /-- A literal removed from a clean clause takes its variable with it. -/
 theorem petal_avoids_core {Q C : Clause} (clean : Clean Q) (sub : C ⊆ Q) :
@@ -356,7 +325,7 @@ private theorem grow_core {j h : ℕ} (r : ℕ) (C : Clause) (A : Form)
     have size : ∀ Q ∈ A, (Q \ C).card = r+1 := by
       intro Q hQ
       obtain ⟨he,hs⟩ := family Q hQ
-      rw [card_sdiff hs]; omega
+      rw [card_sdiff_of_subset hs]; omega
     rcases petal_packing_or_cover A C (r+1) h (fun Q hQ => (size Q hQ).le)
         (fun Q hQ => card_pos.mp (by rw [size Q hQ]; omega)) with
       ⟨B,hB,hc,hpack⟩ | ⟨U,hU,hit⟩
@@ -436,18 +405,6 @@ truth value of the core.
 namespace MSP
 
 def Reduced (F : Form) : Prop := ∀ P ∈ F, ∀ Q ∈ F, P ⊆ Q → P = Q
-
-def pruneSupersets (F : Form) : Form :=
-  F.filter fun Q => ¬ ∃ P ∈ F, P ⊂ Q
-
-def normalize (F : Form) : Form :=
-  pruneSupersets (F.filter fun Q => (vars Q).card = Q.card)
-
-def negUnits (C : Clause) : Form :=
-  C.image fun l => ({(l.1, !l.2)} : Clause)
-
-def child (F A : Form) (C : Clause) (b : Bool) : Form :=
-  pruneSupersets (F ∪ (if b then {C} else petals A C ∪ negUnits C))
 
 structure SplitOK (F A : Form) (C : Clause) (c : ℕ) : Prop where
   reduced : Reduced F
@@ -554,7 +511,7 @@ theorem sat_union_iff (a : ℕ → Bool) (F G : Form) :
 
 theorem sat_pos (a : ℕ → Bool) (F A : Form) (C : Clause) :
     Sat a (child F A C true) ↔ Sat a F ∧ Hits a C := by
-  simp only [child, if_true, sat_pruneSupersets, sat_union_iff]
+  simp only [child, ite_true, sat_pruneSupersets, sat_union_iff]
   simp [Sat]
 
 namespace SplitOK
@@ -564,7 +521,7 @@ include s
 
 theorem sat_neg (a : ℕ → Bool) :
     Sat a (child F A C false) ↔ Sat a F ∧ ¬ Hits a C := by
-  simp only [child, Bool.false_eq_true, if_false, sat_pruneSupersets, sat_union_iff,
+  simp only [child, Bool.false_eq_true, ite_false, sat_pruneSupersets, sat_union_iff,
     sat_negUnits]
   constructor
   · rintro ⟨hf, _, hn⟩
@@ -605,7 +562,7 @@ theorem petal_strict (hQ : Q ∈ A) : Q \ C ⊂ Q := by
 
 theorem petal_width (hP : P ∈ petals A C) : P.card = c - C.card := by
   obtain ⟨R, hr, rfl⟩ := Finset.mem_image.mp hP
-  rw [Finset.card_sdiff (s.shape R hr).2, (s.shape R hr).1]
+  rw [Finset.card_sdiff_of_subset (s.shape R hr).2, (s.shape R hr).1]
 
 theorem petals_card : (petals A C).card = A.card := by
   apply Finset.card_image_iff.mpr
@@ -631,7 +588,7 @@ theorem core_fresh : C ∈ child F A C true \ F := by
   obtain ⟨R, hr⟩ := s.sel
   have hn : ∀ Q ∈ F, ¬ Q ⊆ C := fun _ hQ => s.no_old hr (s.core_strict hr) hQ
   refine Finset.mem_sdiff.mpr ⟨?_, fun hc => hn C hc (Finset.Subset.refl _)⟩
-  simp only [child, if_true, pruneSupersets]
+  simp only [child, ite_true, pruneSupersets]
   refine Finset.mem_filter.mpr ⟨Finset.mem_union_right _ (Finset.mem_singleton_self _), ?_⟩
   rintro ⟨Q, hQ, hl⟩
   rcases Finset.mem_union.mp hQ with h|h
@@ -647,7 +604,7 @@ theorem petals_fresh : petals A C ⊆ child F A C false \ F := by
     rw [← he]
     exact fun _ hQ => s.no_old hr (s.petal_strict hr) hQ
   refine Finset.mem_sdiff.mpr ⟨?_, fun hp => hn P hp (Finset.Subset.refl _)⟩
-  simp only [child, Bool.false_eq_true, if_false, pruneSupersets]
+  simp only [child, Bool.false_eq_true, ite_false, pruneSupersets]
   refine Finset.mem_filter.mpr ⟨Finset.mem_union_right _ (Finset.mem_union_left _ hP), ?_⟩
   rintro ⟨Q, hQ, hl⟩
   rcases Finset.mem_union.mp hQ with h|h
@@ -764,8 +721,6 @@ branch the selected clauses lose more literals than the new units add.
 
 namespace MSP
 
-def occurrences (F : Form) : ℕ := ∑ Q ∈ F, Q.card
-
 variable {F A : Form} {C : Clause} {c : ℕ}
 
 theorem occurrences_mono (h : A ⊆ F) : occurrences A ≤ occurrences F :=
@@ -824,10 +779,10 @@ theorem child_occurrences (b : Bool) :
   · have hp := occurrences_union_le (petals A C) (negUnits C)
     rw [occurrences_eq (fun Q hQ => s.petal_width hQ), s.petals_card, Nat.mul_sub] at hp
     have hu := occurrences_negUnits C
-    simp only [Bool.false_eq_true, if_false] at hb
+    simp only [Bool.false_eq_true, ite_false] at hb
     omega
   · have he : occurrences {C} = C.card := by simp [occurrences]
-    simp only [if_true] at hb
+    simp only [ite_true] at hb
     omega
 
 theorem child_decreases (b : Bool) (hA : 2 ≤ A.card) :
@@ -855,17 +810,9 @@ namespace MSP
 open Finset
 section
 
-def scope (F : Form) : Finset ℕ := F.biUnion vars
-def assignOf (u : Finset ℕ) (i : ℕ) : Bool := decide (i ∈ u)
-def models (S : Finset ℕ) (F : Form) : Finset (Finset ℕ) :=
-  S.powerset.filter fun u => ∀ Q ∈ F, ∃ l ∈ Q, assignOf u l.1 = l.2
-
 theorem mem_models {u S : Finset ℕ} {F : Form} :
     u ∈ models S F ↔ u ⊆ S ∧ Sat (assignOf u) F := by
   simp only [models, mem_filter, mem_powerset, Sat, Hits]
-
-def massOn (S : Finset ℕ) (F : Form) : ℚ := ((models S F).card : ℚ) / 2 ^ S.card
-def mass (n : ℕ) (F : Form) : ℚ := massOn (range n) F
 
 theorem massOn_nonneg (S : Finset ℕ) (F : Form) : 0 ≤ massOn S F :=
   div_nonneg (Nat.cast_nonneg _) (pow_nonneg (by decide : (0 : ℚ) ≤ 2) _)
@@ -944,7 +891,6 @@ private theorem merge_restrict {w S T : Finset ℕ} (h : w ⊆ S ∪ T) :
   ext x
   simp only [mem_union, mem_inter, ← and_or_left]
   exact and_iff_left_of_imp (fun hx => mem_union.mp (h hx))
-
 
 /-- The model count factors by disjointness of the sets of input coordinates. -/
 theorem models_product {S T : Finset ℕ} {F G : Form} (d : Disjoint S T)
@@ -1046,7 +992,6 @@ private theorem misses_bad {Q : Clause} {u : Finset ℕ} (hu : u ⊆ vars Q)
     subst b
     by_contra h
     exact hm ⟨(i, false), hx, by simp [assignOf, h]⟩
-
 
 /-- A clean clause forbids precisely one local assignment, also at width zero. -/
 theorem massOn_clause {Q : Clause} (hc : Clean Q) :
@@ -1291,7 +1236,7 @@ theorem ledger_bound {w : Cap} {F L : Form} {T B : ℕ → ℕ} {k K : ℕ}
     ∀ j, T j ≤ B j * K := by
   intro j
   induction j using Nat.strong_induction_on with
-  | h j ih =>
+  | ind j ih =>
     have hv := cover_layer hs hc (literal_bound hb hw j)
     calc
       _ ≤ _ := hl j
@@ -1353,7 +1298,6 @@ end
 section
 /-! Specification of an executable split selection function. -/
 namespace MSP
-abbrev Pick := Option (Form × Clause × ℕ)
 def ValidPick {k D R : ℕ} (p : Policy k D R) (F : Form) : Pick → Prop
   | none => Bounded p.w F
   | some (A,C,c) => SplitOK F A C c ∧ 2 ≤ A.card ∧
@@ -1379,18 +1323,11 @@ literals instead, so we use the upper bounds 2 Cⱼ for the insertion counts.
 namespace MSP
 open Finset
 
-/-- The degree bound for marks on a variable, as a function of the width and threshold. -/
-private def dBound (c h : ℕ) := if c = 1 then 2 else strongCut c h + 1
+/- The degree bound for marks on a variable, as a function of the width and threshold. -/
 
-/-- Sum of the first j manuscript coefficients. -/
-def strongTotal (k D : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | j+1 =>
-    let t := strongTotal k D j
-    t + dBound (j+1) (D * (1+t)) * (k+t)
+/- Sum of the first j manuscript coefficients. -/
 
-/-- The petal threshold h_c, indexed by the actual width c. -/
-def strongH (k D c : ℕ) : ℕ := D * (1 + strongTotal k D (c-1))
+/- The petal threshold h_c, indexed by the actual width c. -/
 
 /-- The occurrence bound D_c works for every nonempty set of i literals. -/
 def strongW (k D c _i : ℕ) : ℕ := dBound c (strongH k D c)
@@ -1488,8 +1425,8 @@ private theorem poly_pow {f : ℕ → ℕ} (hf : PowerBound f) (b : ℕ) :
 private theorem poly_deg (c : ℕ) {f : ℕ → ℕ} (hf : PowerBound f) :
     PowerBound (fun D => dBound c (f D)) := by
   by_cases hc : c = 1
-  · simpa only [dBound,hc,if_true] using poly_const 2
-  simp only [dBound,hc,if_false,strongCut]
+  · simpa only [dBound,hc,ite_true] using poly_const 2
+  simp only [dBound,hc,ite_false,strongCut]
   exact poly_add (poly_mul (poly_const _) (poly_pow hf _)) (poly_const 1)
 
 private theorem poly_total (k j : ℕ) : PowerBound (fun D => strongTotal k D j) := by
@@ -1602,32 +1539,17 @@ namespace MSP
 open Finset
 namespace StrongSearch
 
-private def lCode (l : Lit) := l.1*2 + if l.2 then 1 else 0
-private theorem lCode_inj : Function.Injective lCode := by
-  rintro ⟨x,b⟩ ⟨y,d⟩ h
-  cases b <;> cases d <;> simp [lCode] at * <;> omega
-def freq (A : Form) (l : Lit) := (A.filter fun Q => l ∈ Q).card
-def most (A : Form) (V : Clause) : Lit :=
-  let n := V.sup (freq A)
-  let R := V.filter (fun l => freq A l = n)
-  if hr : R.Nonempty then
-    letI : LinearOrder Lit := LinearOrder.lift' lCode lCode_inj
-    R.min' hr
-  else (0,false)
 theorem most_spec (A : Form) (V : Clause) (h : V.Nonempty) :
     most A V ∈ V ∧ ∀ l ∈ V, freq A l ≤ freq A (most A V) := by
   obtain ⟨l,hl,heq⟩ := exists_mem_eq_sup V h (freq A)
   let R := V.filter (fun x => freq A x = V.sup (freq A))
   have hr : R.Nonempty := ⟨l,mem_filter.mpr ⟨hl,heq.symm⟩⟩
   have hh : most A V ∈ R := by
-    letI : LinearOrder Lit := LinearOrder.lift' lCode lCode_inj
-    unfold most; dsimp only; rw [dif_pos hr]
+    let : LinearOrder Lit := LinearOrder.lift' lCode lCode_inj
+    unfold most; dsimp only; rw [dite_eq_left hr]
     exact R.min'_mem hr
   obtain ⟨hv,hv'⟩ := mem_filter.mp hh
   exact ⟨hv,fun _ h' => (le_sup h').trans hv'.ge⟩
-
-def signed (U : Finset ℕ) : Clause :=
-  (U.image fun x => (x,false)) ∪ (U.image fun x => (x,true))
 
 theorem signed_mem (l : Lit) (U : Finset ℕ) : l ∈ signed U ↔ l.1 ∈ U := by
   rcases l with ⟨x, _ | _⟩ <;> simp [signed]
@@ -1670,15 +1592,7 @@ theorem cost_step (h r : ℕ) : cost h (r+1) = 2 * ((r+1) * h) * cost h r := by
   rw [pow_succ, pow_succ, Nat.factorial_succ]
   ac_rfl
 
-/-- Scan and extend the core. The scan returns the selected family and its variable set. -/
-def grow (h : ℕ) : ℕ → Clause → Form → Form × Clause
-  | 0, C, _ => (∅,C)
-  | r+1, C, A =>
-    let p := greedyScan C (orderedClauses A)
-    if h ≤ p.1.card then (firstClauses p.1 h,C)
-    else
-      let l := most A (signed p.2 \ C)
-      grow h r (insert l C) (A.filter fun Q => l ∈ Q)
+/- Scan and extend the core. The scan returns the selected family and its variable set. -/
 
 /-- Contract describing the exact size and the actual petals of a successful search. -/
 def Found (F : Form) (j h : ℕ) (C : Clause) (out : Form × Clause) : Prop :=
@@ -1704,18 +1618,18 @@ theorem grow_spec {j h : ℕ} (r : ℕ) (C : Clause) (A : Form)
     have size : ∀ Q ∈ A, (Q \ C).card = r+1 := by
       intro Q hQ
       obtain ⟨he,hs⟩ := family Q hQ
-      rw [card_sdiff hs]; omega
+      rw [card_sdiff_of_subset hs]; omega
     rw [grow]
     change Found A j h C (if h ≤ (greedy A C).card then (firstClauses (greedy A C) h,C)
       else let l := most A (signed (greedyVars A C) \ C)
            grow h r (insert l C) (A.filter fun Q => l ∈ Q))
     by_cases big : h ≤ (greedy A C).card
-    · rw [if_pos big]
+    · rw [ite_eq_left big]
       have hs := firstClauses_sub (greedy A C) h
       have sub := hs.trans (greedy_sub A C)
       exact ⟨Subset.rfl,by simpa using (show C.card < j by omega),sub,firstClauses_card _ _ big,
         fun Q hQ => family Q (sub hQ),fun Q hQ R hR => greedy_pack A C Q (hs hQ) R (hs hR)⟩
-    rw [if_neg big]
+    rw [ite_eq_right big]
     obtain ⟨bound,hit⟩ := greedyVars_spec A C (r+1) (fun Q hQ => (size Q hQ).le)
         (fun Q hQ => card_pos.mp (by rw [size Q hQ]; omega))
     have hU := bound.trans (Nat.mul_le_mul_left _ (show (greedy A C).card ≤ h by omega))
@@ -1734,11 +1648,7 @@ theorem grow_spec {j h : ℕ} (r : ℕ) (C : Clause) (A : Form)
     obtain ⟨hD,hj,hB,hc,hfam',hpack⟩ := ih (insert l C) _ hwidth hfam hlarge
     exact ⟨(subset_insert l C).trans hD,hj,hB.trans (filter_subset _ _),hc,hfam',hpack⟩
 
-/-- Restrict to the most popular sign of x, and then extend the core as needed. -/
-def extract (F : Form) (j h x : ℕ) : Form × Clause :=
-  let W := F.filter (fun Q => Q.card = j ∧ x ∈ vars Q)
-  let l := most W (signed {x} \ ∅)
-  grow h (j-1) {l} (W.filter fun Q => l ∈ Q)
+/- Restrict to the most popular sign of x, and then extend the core as needed. -/
 
 theorem extract_spec {F : Form} {j h x : ℕ} (hj : 2 ≤ j)
     (high : strongCut j h < vdeg F j x) :
@@ -1767,12 +1677,6 @@ theorem extract_spec {F : Form} {j h x : ℕ} (hj : 2 ≤ j)
   exact ⟨mem_image.mpr ⟨l,hl,mem_singleton.mp hx⟩,⟨l,hl⟩,hd,
     hB.trans ((filter_subset _ W).trans (filter_subset _ F)),hc,hfam',hpack⟩
 
-def eligibleVars (k D : ℕ) (F : Form) (c : ℕ) : Finset ℕ :=
-  (F.biUnion vars).filter (fun x => strongCut c (strongH k D c) < vdeg F c x)
-
-def eligibleWidths (k D : ℕ) (F : Form) : Finset ℕ :=
-  (range (k+1)).filter (fun c => 2 ≤ c ∧ (eligibleVars k D F c).Nonempty)
-
 theorem below_threshold {k D j : ℕ} {F : Form} {S : Clause}
     (hw : ∀ Q ∈ F, Q.card ≤ k) (low : j ∉ eligibleWidths k D F)
     (hs : S.Nonempty) (hj : S.card < j) :
@@ -1790,17 +1694,6 @@ theorem below_threshold {k D j : ℕ} {F : Form} {S : Clause}
 end StrongSearch
 
 open StrongSearch in
-def pickStrong (k D : ℕ) (F : Form) : Pick :=
-  let W := eligibleWidths k D F
-  if hw : W.Nonempty then
-    let c := W.min' hw
-    let X := eligibleVars k D F c
-    let x := X.min' (mem_filter.mp (W.min'_mem hw)).2.2
-    let out := extract F c (strongH k D c) x
-    some (out.1,out.2,c)
-  else none
-
-open StrongSearch in
 theorem pickStrong_spec (k D : ℕ) (hk : 1 ≤ k) (hd : 2 ≤ D) (F : Form)
     (hr : Reduced F) (hc : ∀ Q ∈ F, Clean Q) (hw : ∀ Q ∈ F, Q.card ≤ k) :
     ValidPick (strongPolicy k D hk hd) F (pickStrong k D F) := by
@@ -1808,7 +1701,7 @@ theorem pickStrong_spec (k D : ℕ) (hk : 1 ≤ k) (hd : 2 ≤ D) (F : Form)
   unfold pickStrong
   dsimp only
   by_cases h : W.Nonempty
-  · rw [dif_pos h]
+  · rw [dite_eq_left h]
     let c := W.min' h
     obtain ⟨_,hcl,hx⟩ := mem_filter.mp (show c ∈ eligibleWidths k D F from W.min'_mem h)
     let X := eligibleVars k D F c
@@ -1841,7 +1734,7 @@ theorem pickStrong_spec (k D : ℕ) (hk : 1 ≤ k) (hd : 2 ≤ D) (F : Form)
     · have hpos := card_pos.mpr s.core
       have hlt := s.small
       exact le_trans (strong_pay k D c _ (by omega)) (Nat.mul_le_mul_left _ hcard.ge)
-  · rw [dif_neg h]
+  · rw [dite_eq_right h]
     change Bounded (strongW k D) F
     intro j S hs hj
     have hpos := card_pos.mpr hs
@@ -1949,7 +1842,7 @@ theorem Trace.account (h : Trace p F t r) :
       cases b
       · by_cases eq : i = j
         · subst i
-          simp only [Bool.false_eq_true, if_false, if_true, mul_one]
+          simp only [Bool.false_eq_true, ite_false, ite_true, mul_one]
           exact pay.trans (Nat.mul_le_mul_left R s.petals_count)
         · simp [eq]
       · simp
@@ -2101,7 +1994,7 @@ theorem StrongHistory.invariant (h : StrongHistory k D F L T N) :
     cases b
     · by_cases eq : j = c
       · subst j
-        simp only [Bool.false_eq_true,if_false,if_true,one_mul]
+        simp only [Bool.false_eq_true,ite_false,ite_true,one_mul]
         have small := s.small
         have ne := card_pos.mpr s.core
         exact (many.trans s.petals_count).trans (single_le_sum
@@ -2115,7 +2008,7 @@ theorem StrongHistory.insertions (h : StrongHistory k D F L T N)
     (cov : Covered F (k*K)) (j : ℕ) : T j ≤ manuscriptC k D j * K := by
   obtain ⟨sub,v,ledger,_⟩ := h.invariant
   induction j using Nat.strong_induction_on with
-  | h j ih =>
+  | ind j ih =>
     have b : (∑ i ∈ range j, T i) ≤ strongTotal k D j * K := by
       rw [← manuscript_sum, sum_mul]
       exact sum_le_sum fun i hi => ih i (mem_range.mp hi)
@@ -2161,7 +2054,7 @@ theorem StrongHistory.selected_step {k D c : ℕ} {F L A : Form} {C : Clause}
   unfold pickStrong at pick
   dsimp only at pick
   by_cases hp : W.Nonempty
-  · rw [dif_pos hp] at pick
+  · rw [dite_eq_left hp] at pick
     let w := W.min' hp
     obtain ⟨hw,hw2,hx⟩ := mem_filter.mp (show w ∈ eligibleWidths k D F from W.min'_mem hp)
     let X := eligibleVars k D F w
@@ -2182,7 +2075,7 @@ theorem StrongHistory.selected_step {k D c : ℕ} {F L A : Form} {C : Clause}
     obtain ⟨rfl,rest⟩ := Prod.mk.inj (Option.some.inj pick)
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj rest
     exact past.step ⟨hr,hc,sub,card_pos.mp (by omega),hne,hsmall,shape⟩ pack low hcard.ge he b
-  · rw [dif_neg hp] at pick
+  · rw [dite_eq_right hp] at pick
     contradiction
 
 end MSP
@@ -2242,7 +2135,7 @@ theorem Paths.root_weight {L R l : ℕ} (p : Paths L R 0 0 l) {m : ℕ} (hm : 1 
     _ = _ := by ring
 
 /-- Elementary bound for the weight of short paths: (1+1/m)^t ≤ 2 if 2t ≤ m. -/
-private theorem short_power {m t : ℕ} (hm : 1 ≤ m) (ht : 2*t ≤ m) :
+theorem short_power {m t : ℕ} (hm : 1 ≤ m) (ht : 2*t ≤ m) :
     (m+1)^t ≤ 2 * m^t := by
   have aux : ∀ i : ℕ, i ≤ t → (m+1)^i * (m-i) ≤ m^i * m := by
     intro i
@@ -2308,7 +2201,6 @@ private theorem choose_weights (C d s : ℕ) :
     _ ≤ 2 * (2^(e*(d+1)+(2*s+2)))^(C*s) := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hm _)
     _ = 2^(1+(e*(d+1)+(2*s+2))*(C*s)) := by rw [pow_add 2 1, pow_one, pow_mul 2 _ (C*s)]
     _ ≤ 2^D := Nat.pow_le_pow_right (by decide) hex
-
 
 /-- For each requested exponent denominator s, D and A are chosen once, for
 all packing cutoffs K and all recursion trees satisfying the two path bounds. -/
@@ -2391,7 +2283,7 @@ theorem block_decay (k : ℕ) : 2 * (1 - 1 / (2:ℚ)^k)^(2^k : ℕ) ≤ 1 := by
   rw [he, one_add_one_eq_two] at h
   exact h
 
-private theorem precision_error {k x l B : ℕ} (hB : 0 < B) (hb : B ≤ 2^x) (hl : l ≤ 2^x) :
+theorem precision_error {k x l B : ℕ} (hB : 0 < B) (hb : B ≤ 2^x) (hl : l ≤ 2^x) :
     (l:ℚ) * (1 - 1 / (2:ℚ)^k)^((2^k)*(x+x) : ℕ) ≤ 1 / (B:ℚ) := by
   let q := 1 - 1 / (2:ℚ)^k
   have hq : 0 ≤ q := sub_nonneg.mpr
@@ -2407,14 +2299,10 @@ private theorem precision_error {k x l B : ℕ} (hB : 0 < B) (hb : B ≤ 2^x) (h
     _ = (2 * q^(2^k : ℕ))^(x+x) := by rw [mul_pow, pow_mul]
     _ ≤ 1 := pow_le_one₀ (by positivity) (block_decay k)
 
-/-- Cutoff for the one-sided additive budget. A is a fixed integer
+/- Cutoff for the one-sided additive budget. A is a fixed integer
 from the path count, independent of the input formula and of B. -/
-def rawCutoff (k A B : ℕ) : ℕ :=
-  let x := B.log2 + A
-  2^k * (x+x)
 
-/-- Cutoff after scaling the accuracy to the variance benchmark. -/
-def cutoff (k A B : ℕ) := rawCutoff k A (2^k*B)
+/- Cutoff after scaling the accuracy to the variance benchmark. -/
 
 theorem precision (k t : ℕ) (ht : 1 ≤ t) :
     ∃ s : ℕ, 1 ≤ s ∧ ∀ A : ℕ, 1 ≤ A → ∃ C : ℕ, 1 ≤ C ∧
@@ -2475,41 +2363,11 @@ one. For testing, brute force on the active variables is provided.
 namespace MSP
 open Finset
 
-def exactCube (F : Form) : ℚ := massOn (scope F) F
-def querySize (F : Form) : ℕ := F.card + (scope F).card
 def ValidPack (pack : Form → Form) : Prop :=
   ∀ F, pack F ⊆ F ∧
     ((pack F : Set Clause).Pairwise (fun Q R => Disjoint (vars Q) (vars R))) ∧
     ∀ k K, (∀ Q ∈ F, Q.card ≤ k) → (∀ Q ∈ F, Q.Nonempty) →
       (pack F).card < K → Covered F (k*K)
-
-structure Output where
-  value : ℚ
-  leaves : ℕ
-  calls : ℕ
-  peak : ℕ
-  deriving Repr
-
-def leaf (a : ℚ) (m : ℕ) : Output := ⟨a,1,1,m⟩
-def combine (x y : Output) : Output :=
-  ⟨x.value + y.value, x.leaves + y.leaves, x.calls + y.calls + 1, max x.peak y.peak⟩
-
-def solveAux (count : Form → ℚ) (pick : Form → Pick) (pack : Form → Form)
-    (K : ℕ) : ℕ → Form → Output
-  | 0, _ => leaf 0 0 -- unreachable for the initial fuel
-  | fuel+1, F =>
-    if ∅ ∈ F then leaf 0 0
-    else if F = ∅ then leaf 1 0
-    else if K ≤ (pack F).card then leaf 0 0
-    else match pick F with
-    | none => leaf (count F) (querySize F)
-    | some (A,C,_) =>
-        combine (solveAux count pick pack K fuel (child F A C true))
-          (solveAux count pick pack K fuel (child F A C false))
-
-def solve (count : Form → ℚ) (pick : Form → Pick) (pack : Form → Form)
-    (K : ℕ) (F : Form) : Output :=
-  solveAux count pick pack K (occurrences F+1) (normalize F)
 
 variable {k D R n K t r : ℕ} {F : Form} {p : Policy k D R}
 def slots {k D R : ℕ} (p : Policy k D R) := ∑ i ∈ range k, p.B i
@@ -2607,26 +2465,26 @@ theorem engine {count : Form → ℚ} {pick : Form → Pick} {pack : Form → Fo
   | succ f ih =>
     rw [solveAux]
     by_cases hem : ∅ ∈ F
-    · rw [if_pos hem]
+    · rw [ite_eq_left hem]
       exact exact_cert (mass_zero _ hem) (Nat.zero_le _)
-    rw [if_neg hem]
+    rw [ite_eq_right hem]
     by_cases hnil : F = ∅
-    · rw [if_pos hnil]
+    · rw [ite_eq_left hnil]
       subst F
       exact exact_cert (mass_empty n) (Nat.zero_le _)
-    rw [if_neg hnil]
+    rw [ite_eq_right hnil]
     obtain ⟨sub,dis,cover⟩ := pk F
     have he : ∀ Q ∈ F, Q.Nonempty := by
       intro Q h
-      exact nonempty_iff_ne_empty.mpr fun eq => hem (eq ▸ h)
+      exact ne_empty_iff_nonempty.mp fun eq => hem (eq ▸ h)
     by_cases big : K ≤ (pack F).card
-    · rw [if_pos big]
+    · rw [ite_eq_left big]
       have he' := mass_prune sub (fun Q h => hc Q (sub h))
         (fun Q h => hw Q (sub h)) dis ((scope_mono sub).trans hn)
       refine ⟨.leaf,rfl,Nat.zero_le _,le_rfl,mass_nonneg _ _,?_⟩
       simp only [leaf,Nat.cast_one,one_mul,sub_zero]
       exact he'.trans (pow_le_pow_of_le_one (q_range k).1 (q_range k).2 big)
-    rw [if_neg big]
+    rw [ite_eq_right big]
     have cov := cover k K hw he (lt_of_not_ge big)
     have hp := sel F red hc hw
     cases h : pick F with
@@ -2675,7 +2533,7 @@ theorem solve_variance {B : ℕ} {count : Form → ℚ} {pick : Form → Pick} {
   · rw [← mass_normalize n F]
     apply variance_bound hb cert.nonneg _ _ (normalize_clean _)
       (fun Q hQ => hw Q (normalize_sub F hQ)) ((scope_mono (normalize_sub F)).trans hn)
-      (nonempty_iff_ne_empty.mpr h)
+      (ne_empty_iff_nonempty.mp h)
     · rw [mass_normalize]
       exact cert.low
     · rw [mass_normalize]
@@ -2881,11 +2739,6 @@ contents. They do not formalize the cost of radix sorting on a word RAM.
 namespace MSP
 open Finset
 
-abbrev Record := Clause × Clause
-
-def records (F : Form) : Finset Record :=
-  F.biUnion fun Q => ({Q} : Form) ×ˢ Q.powerset
-
 def degreeKey (r : Record) : ℕ × Clause := (r.1.card, r.2)
 
 def degreeGroup (F : Form) (c : ℕ) (C : Clause) : Finset Record :=
@@ -3018,9 +2871,7 @@ as is an upper bound for the work per scan. Neither is an axiom.
 
 namespace MSP
 
-/-- At every fixed positive reciprocal exponent, a constant prefactor is allowed. -/
-def SubexpCharge (f : ℕ → ℕ) : Prop :=
-  ∀ u : ℕ, 1 ≤ u → ∃ d : ℕ, 1 ≤ d ∧ ∀ m : ℕ, (f m)^u ≤ d * 2^m
+/- At every fixed positive reciprocal exponent, a constant prefactor is allowed. -/
 
 /-- If m = O(log B), the charge at m is subpower in B. -/
 theorem SubexpCharge.logarithmic {f : ℕ → ℕ} (hf : SubexpCharge f)
@@ -3100,7 +2951,6 @@ estimator. The cost of performing the scans and exact count is kept separate.
 namespace MSP
 open Finset
 
-def packClauses (F : Form) := greedy F ∅
 theorem pack_valid : ValidPack packClauses := by
   intro F
   refine ⟨greedy_sub F ∅,?_,?_⟩
@@ -3108,19 +2958,8 @@ theorem pack_valid : ValidPack packClauses := by
   · intro k K hw he h
     simpa [Covered] using greedy_cover F ∅ k K (by simpa using hw) (by simpa using he) h
 
-/-- The parameters chosen before seeing the instance are k, t, D, A, and the
+/- The parameters chosen before seeing the instance are k, t, D, A, and the
 constant C. The cutoff K depends on the precision B only. -/
-def estimate (pick : ℕ → Form → Pick) (D K : ℕ) (F : Form) : Output :=
-  solve exactCube (pick D) packClauses K F
-
-structure Guarantee (t C B n : ℕ) (F : Form) (y : Output) : Prop where
-  nonneg : 0 ≤ y.value
-  lower : y.value ≤ mass n F
-  additive : mass n F - y.value ≤ 1 / (B:ℚ)
-  msp : (mass n F - y.value)^2 ≤ mass n F * (1 - mass n F) / (B:ℚ)
-  leaves : y.leaves^(2*t) ≤ C*B
-  peak : y.peak ≤ C * (B.log2+1)
-  calls : y.calls+1 = 2*y.leaves
 
 def Matches (k t : ℕ) (pick : ℕ → Form → Pick) : Prop :=
   ∃ D A C : ℕ, 2 ≤ D ∧ 1 ≤ A ∧ 1 ≤ C ∧
@@ -3242,23 +3081,6 @@ pass. This does not time Lean's finite sets, or assume that brute force is fast.
 namespace MSP
 open Finset
 
-def units (F : Form) := 1 + (records F).card
-
-def tallyAux (work : Form → ℕ) (pick : Form → Pick) (K : ℕ) : ℕ → Form → ℕ
-  | 0, F => units F
-  | u+1, F =>
-    if ∅ ∈ F then units F
-    else if F = ∅ then units F
-    else if K ≤ (packClauses F).card then units F
-    else match pick F with
-    | none => units F + work F
-    | some (A,C,_) =>
-        units F + tallyAux work pick K u (child F A C true) +
-          tallyAux work pick K u (child F A C false)
-
-def tally (work : Form → ℕ) (pick : ℕ → Form → Pick) (D K : ℕ) (F : Form) :=
-  units F + tallyAux work (pick D) K (occurrences F+1) (normalize F)
-
 variable {k D R : ℕ} {p : Policy k D R} {F : Form}
 
 theorem units_bound (hw : ∀ Q ∈ F, Q.card ≤ k) :
@@ -3266,7 +3088,7 @@ theorem units_bound (hw : ∀ Q ∈ F, Q.card ≤ k) :
   have hc : F.card ≤ occurrences F + 1 := by
     have h : (F.erase ∅).card ≤ occurrences F :=
       (occurrences_card (F := F.erase ∅) (fun _ hq =>
-        nonempty_iff_ne_empty.mpr (mem_erase.mp hq).1)).trans (occurrences_mono (erase_subset _ _))
+        ne_empty_iff_nonempty.mp (mem_erase.mp hq).1)).trans (occurrences_mono (erase_subset _ _))
     by_cases h0 : ∅ ∈ F
     · rw [card_erase_of_mem h0] at h
       omega
@@ -3279,7 +3101,7 @@ theorem units_bound (hw : ∀ Q ∈ F, Q.card ≤ k) :
 theorem tallyAux_bound {pick : Form → Pick} {work : Form → ℕ}
     (sel : ValidSelector p pick) (K fuel base m price : ℕ)
     (hw : ∀ Q ∈ F, Q.card ≤ k) (hr : Reduced F) (hc : ∀ Q ∈ F, Clean Q)
-    (size : occurrences F ≤ base) (bill : ∀ Q, querySize Q ≤ m → work Q ≤ price)
+    (size : occurrences F ≤ base) (bill : ∀ Q : Form, (∀ T ∈ Q, T.card ≤ k) → querySize Q ≤ m → work Q ≤ price)
     (peak : (solveAux exactCube pick packClauses K fuel F).peak ≤ m) :
     let y := solveAux exactCube pick packClauses K fuel F
     tallyAux work pick K fuel F ≤ y.calls * ((1+2^k)*(base+1)) + y.leaves * price := by
@@ -3300,12 +3122,12 @@ theorem tallyAux_bound {pick : Form → Pick} {work : Form → ℕ}
     split
     · simpa [leaf] using hl
     rename_i he hn hg
-    rw [if_neg he, if_neg hn, if_neg hg] at peak
+    rw [ite_eq_right he, ite_eq_right hn, ite_eq_right hg] at peak
     have hs := sel F hr hc hw
     cases hp : pick F with
     | none =>
       rw [hp] at peak
-      simpa [leaf] using Nat.add_le_add hu (bill F peak)
+      simpa [leaf] using Nat.add_le_add hu (bill F hw peak)
     | some v =>
       obtain ⟨A,C,c⟩ := v
       rw [hp] at hs peak
@@ -3347,7 +3169,7 @@ theorem tally_bound {pick : ℕ → Form → Pick} {work : Form → ℕ}
   have bound := tallyAux_bound (work := work) sel K (occurrences F+1)
     (occurrences F) y.peak (f y.peak) (fun Q h => hw Q (normalize_sub F h))
     (normalize_reduced F) (normalize_clean F) (occurrences_mono (normalize_sub F))
-    (fun Q h => bill Q _ h) le_rfl
+    (fun Q _ h => bill Q _ h) le_rfl
   let U := (1 + 2^k)*(occurrences F+1)
   have hu : U ≤ (1+2^k)*(k+1)*(F.card+1) := by
     rw [mul_assoc]
@@ -3363,15 +3185,6 @@ theorem tally_bound {pick : ℕ → Form → Pick} {work : Form → ℕ}
     (Nat.mul_le_mul_left y.calls hu)).trans_eq ?_
   unfold scanFactor
   ring
-
-def WorkMSP (k t : ℕ) (pick : ℕ → Form → Pick) : Prop :=
-  ∀ (work : Form → ℕ) (f : ℕ → ℕ), SubexpCharge f →
-    (∀ Q m, querySize Q ≤ m → work Q ≤ f m) →
-  ∃ D A C d : ℕ, 2 ≤ D ∧ 1 ≤ A ∧ 1 ≤ C ∧ 1 ≤ d ∧
-  ∀ B : ℕ, 1 ≤ B → ∃ K : ℕ, K = cutoff k A B ∧ 1 ≤ K ∧ K ≤ C*(B.log2+1) ∧
-  ∀ (n : ℕ) (F : Form), (∀ Q ∈ F, Q.card ≤ k) → scope F ⊆ range n →
-    Guarantee t C B n F (estimate pick D K F) ∧
-    (tally work pick D K F)^t ≤ d*(F.card+1)^t*B
 
 theorem charged_to_work {k t : ℕ} {pick : ℕ → Form → Pick}
     (chg : ChargedMSP k t pick)

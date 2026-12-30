@@ -1,0 +1,64 @@
+Mechanistic Estimation for k-SAT
+Manuscript v3, Sections 1–6
+Local checks on December 28, 2026
+
+Lean 4.37.0 on x86_64 Linux
+Lean revision       8ace68f13a4e75a6379035dc8cb6366221ca8c1d
+Mathlib revision    b19a33db3379b26e9dd8e640ee93c4f0548fca0a
+The manifest pins all nine dependencies.
+
+Build and audit
+---------------
+The local build directory was removed before rebuilding the project with
+the pinned Git checkouts and prebuilt Mathlib dependencies. "lake build"
+succeeded. The log is in verification/build.log. The only warnings concern
+the ten statement placeholders in Challenge.lean. Each has a corresponding
+proof in Solution.lean. No proof depends on the statement template.
+
+"lake env lean -DwarningAsError=true Audit.lean" passed. The audit covered
+817 theorem declarations in 22 proof and model modules, including generated
+and private declarations. It permits only propext, Classical.choice and
+Quot.sound.
+
+The build ran 54 executable #guard checks.
+  Examples.lean           13, including mixed-width sign selection and
+                             all 256 families on two variables
+  FastExamples.lean       14, including both ternary core sizes
+  ExtendedExamples.lean   27, including the scaled stopping threshold,
+                             table input size, dependent scores and
+                             three exact-count recovery modes
+
+Local comparison
+----------------
+Lake Comparator accepted all ten targets in verification/two-kernels.json.
+This file has the same theorem list, modules and allowed axioms as the
+submission file comparator.json and adds the bundled con-ron checker.
+Both exports, statement comparison, axiom checks, Lean's kernel and con-ron
+succeeded. The independent checker accepted 19,252 declarations including
+dependencies. The full report is verification/local-comparator.json.
+
+Bubblewrap could not create a NETLINK_ROUTE socket in this environment.
+The comparison therefore used a prepared dependency workspace without
+Lake's built-in sandbox. The report records "sandboxed": false. This is a
+local check of trusted sources. A hosted Palomar run on the public GitHub
+commit remains separate.
+
+Submission format
+-----------------
+The local format checks used the PalomarSubmission source pinned by the
+GitHub workflow at e6254aed82dfc3bace3b4a7109c2c29a1cca56e8. They cover
+metadata, source headers and lengths, the Comparator configuration,
+manifest pins, matching Lean and Mathlib versions and the license file.
+Challenge.lean has 734 lines and 32,492 bytes. The length exceeds the
+preferred 300 lines, within the hard limits of 1,000 lines and 100 KiB.
+It imports only Mathlib and Lean's implicit Init modules.
+
+Scope
+-----
+The paper's external exact-counting speed bounds remain explicit hypotheses
+for structural work. The estimator's accuracy is independent of this price.
+README.md explains the cost model, the dyadic choice of D, the precision
+range for the real-exponent work theorem and the ten statement mappings.
+
+Run "sha256sum -c SHA256SUMS" from the repository root to check the
+distributed files. For independent verification, follow README.md.

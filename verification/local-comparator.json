@@ -1,0 +1,51 @@
+{"version": "0.1.0",
+ "sandboxed": false,
+ "report":
+ {"resolve_dependencies":
+  {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"},
+  "kernel_reports":
+  {"con-ron":
+   {"output":
+    {"proc":
+     {"stdout": "con-ron: accepted 19252 declarations (--verified)\n",
+      "stderr": ""}},
+    "judgement": "success"},
+   "Lean default":
+   {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"}},
+  "export_solution":
+  {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"},
+  "export_challenge":
+  {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"},
+  "config":
+  {"theorem_names":
+   ["MSPSubmission.precision_main",
+    "MSPSubmission.sunflower",
+    "MSPSubmission.main_result",
+    "MSPSubmission.conditional_work",
+    "MSPSubmission.uniform",
+    "MSPSubmission.width_three",
+    "MSPSubmission.exact_count",
+    "MSPSubmission.qualitative",
+    "MSPSubmission.joint_accuracy",
+    "MSPSubmission.joint_work"],
+   "solution_module": "Solution",
+   "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+   "external_kernels": {"con-ron": ["con-ron", "--jobs=3"]},
+   "definition_names": null,
+   "challenge_module": "Challenge"},
+  "compare_statements":
+  {"output": {"str": {"string": ""}}, "judgement": "success"},
+  "check_axioms": {"output": {"str": {"string": ""}}, "judgement": "success"},
+  "build_solution":
+  {"output":
+   {"proc":
+    {"stdout": "Build completed successfully (4284 jobs).\n", "stderr": ""}},
+   "judgement": "success"},
+  "build_challenge":
+  {"output":
+   {"proc":
+    {"stdout":
+     "⚠ [4217/4219] Replayed Challenge\nwarning: Challenge.lean:585:8: declaration uses `sorry`\nwarning: Challenge.lean:604:8: declaration uses `sorry`\nwarning: Challenge.lean:615:8: declaration uses `sorry`\nwarning: Challenge.lean:629:8: declaration uses `sorry`\nwarning: Challenge.lean:637:8: declaration uses `sorry`\nwarning: Challenge.lean:653:8: declaration uses `sorry`\nwarning: Challenge.lean:671:8: declaration uses `sorry`\nwarning: Challenge.lean:685:8: declaration uses `sorry`\nwarning: Challenge.lean:705:8: declaration uses `sorry`\nwarning: Challenge.lean:721:8: declaration uses `sorry`\nBuild completed successfully (4219 jobs).\n",
+     "stderr": ""}},
+   "judgement": "success"}},
+ "judgement": "accepted"}

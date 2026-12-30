@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: v0.4
+project:
+  name: Mechanistic Estimation for k-SAT
+  description: A deterministic estimator for width-k CNFs on uniform input has one-sided error
+    at most 1/(2^k B) and squared error at most p(1-p)/B. Under a quantitative bound on exact
+    counting costs, its structural work grows subpolynomially in B, with a sharper exponent for
+    width three. The project also proves an exact-count recovery result and a variance bound
+    for real scores of several formulas on the same assignment.
+  authors:
+    - Steven Heilman
+  responsible_maintainers:
+    - Steven Heilman
+  license: Apache-2.0
+repository:
+  role: substantive-development
+classification:
+  arxiv:
+    - cs.DS
+    - cs.CC
+  msc2020:
+    - 68Q25
+    - 68W25
+sources:
+  - title: Mechanistic Estimation for k-SAT
+    authors:
+      - Steven Heilman
+      - Greta Panova
+    type: paper
+    location: Manuscript mspksatv3, Sections 1–6. Theorem 1.2, Lemma 2.1, Algorithm 3.2,
+      Theorem 4.1, Corollary 4.2, the uniform and width-three bounds and reverse reduction
+      of Section 5, and Proposition 6.1.
+    relationship: formalizes
+    note: Theorem 3.1 and the quantitative exact-counting result used in Section 5 are
+      external inputs. Conjecture 1.1 about general neural networks is outside the project.
+status:
+  scope: The error bounds, stopping rule, tree estimates and recovery identities hold without
+    assumptions on the speed of exact counting. The work estimates have explicit price hypotheses.
+    For real scores the same subpower function works for every arity t, with a t-dependent constant.
+automation:
+  methods:
+    - method: agent
+      models:
+        - OpenAI GPT-6
+      framework: Codex
+      tool_setup: Lean 4.37.0, Mathlib v4.37.0, Lake comparator, Lean kernel, con-ron, an axiom audit
+        and executable examples.
+  notes: Codex assisted with proof development, manuscript comparison, tests and packaging.
+    This revision adds the real precision theorem, a comparison statement for the signed
+    sunflower extractor, the scaled additive guarantee and uniformity in the table arity.
+    VERIFICATION.txt describes the local checking conditions.
+fidelity:
+  divergences: The input is a finite set of clauses. Single-formula costs use one plus the clause
+    count to include empty inputs. The real-precision theorem bounds work for 0 < ε ≤ 1 and proves
+    accuracy for all ε > 0. The uniform variant sets a dyadic petal parameter once from the budget
+    and doubles the packing cutoff. The width-three bound uses integer logarithms and eighth powers.
+    The qualitative proof uses an abstract round-robin simulation. Structural work counts records,
+    supplied exact-query prices and arithmetic charges. The reverse reduction charges the estimator
+    call. A machine-level implementation cost proof and the external counting theorem are outside
+    the development. The reference counter enumerates assignments.
+review:
+  status: unchecked
+  notes: The revision has local automated checks. Independent human review of the correspondence
+    between the formal statements and the paper has not been recorded.
+alignment:
+  namespace: MSPSubmission
+  statements:
+    - source: Theorem 1.2, real precision and exponent
+      lean: MSPSubmission.precision_main
+      module: Solution
+      note: MSP.Fast.precision_main uses the ceiling of 1/ε². One choice of width parameters
+        works for all positive real η under ClausePrice.
+    - source: Lemma 2.1, output of the sunflower extractor
+      lean: MSPSubmission.sunflower
+      module: Solution
+      note: MSP.StrongSearch.extract_spec and MSP.petal_avoids_core show that the core contains
+        x and that all h petals are nonempty and avoid one another and the core in variables.
+        The initial sign is chosen among width-j clauses. The word-operation analysis is informal.
+    - source: Theorem 4.1 and the sampling estimate of Corollary 4.2
+      lean: MSPSubmission.main_result
+      module: Solution
+      note: MSP.matching_sampling supplies accuracy, dyadic output, query size, leaf and call bounds
+        for the stated algorithm.
+    - source: Theorem 4.1, work estimate under the exact-counting hypothesis
+      lean: MSPSubmission.conditional_work
+      module: Solution
+      note: MSP.strong_work establishes WorkMSP in the explicit price model.
+    - source: Introduction after Theorem 1.2 and Section 5, uniform estimator
+      lean: MSPSubmission.uniform
+      module: Solution
+      note: MSP.Fast.uniform fixes the width parameters before the budget. Success includes both
+        the scaled additive bound and the variance bound. Only the work estimate uses ClausePrice.
+    - source: Section 5, sharper width-three calculation
+      lean: MSPSubmission.width_three
+      module: Solution
+      note: MSP.Fast.width_three proves the eighth-power form of the exponent under ClausePrice,
+        using the specialized selector MSP.Triple.pick.
+    - source: Section 5, reverse implication
+      lean: MSPSubmission.exact_count
+      module: Solution
+      note: MSP.Reverse.reduction_work recovers the active count under each of the three estimator
+        contracts and bounds the charge for the estimator call.
+    - source: Section 5, qualitative forward implication
+      lean: MSPSubmission.qualitative
+      module: Solution
+      note: MSP.Race.uniform_width gives an additional structural-work proof using a round-robin
+        simulation under a qualitative subexponential price bound.
+    - source: Proposition 6.1, accuracy and exactness
+      lean: MSPSubmission.joint_accuracy
+      module: Solution
+      note: MSP.Fast.joint_accuracy proves the variance bound for arbitrary real scores on a shared
+        uniform assignment. It includes both zero variance and a score constant on the support.
+    - source: Proposition 6.1, table size and work bound
+      lean: MSPSubmission.joint_work
+      module: Solution
+      note: MSP.Fast.joint_all chooses a common precision factor before t. The input size counts
+        one plus all clauses and all 2^t table entries. Each intersection uses budget 3^t(B+1).

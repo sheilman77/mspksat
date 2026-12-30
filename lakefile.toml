@@ -1,11 +1,12 @@
 name = "msp_ksat"
-version = "0.1.0"
-defaultTargets = ["MSP", "Audit", "Examples"]
+version = "0.3.0"
+defaultTargets = ["MSP", "Audit", "Examples", "ExtendedExamples", "Challenge", "Solution"]
 
 [[require]]
 name = "mathlib"
+scope = "leanprover-community"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "v4.21.0"
+rev = "v4.37.0"
 
 [[lean_lib]]
 name = "MSP"
@@ -15,3 +16,75 @@ name = "Audit"
 
 [[lean_lib]]
 name = "Examples"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "MSPModel"
+
+[[lean_lib]]
+name = "JointModel"
+
+[[lean_lib]]
+name = "Joint"
+
+[[lean_lib]]
+name = "Reverse"
+
+[[lean_lib]]
+name = "Triple"
+
+[[lean_lib]]
+name = "Uniform"
+
+[[lean_lib]]
+name = "Rates"
+
+[[lean_lib]]
+name = "UniformModel"
+
+[[lean_lib]]
+name = "Full"
+
+[[lean_lib]]
+name = "Scale"
+
+[[lean_lib]]
+name = "TreeRate"
+
+[[lean_lib]]
+name = "Sharp"
+
+[[lean_lib]]
+name = "Discard"
+
+[[lean_lib]]
+name = "JointWork"
+
+[[lean_lib]]
+name = "Subpower"
+
+[[lean_lib]]
+name = "FastExamples"
+
+[[lean_lib]]
+name = "PriceInput"
+
+[[lean_lib]]
+name = "Race"
+
+[[lean_lib]]
+name = "Actual"
+
+[[lean_lib]]
+name = "ExtendedExamples"
+
+[[lean_lib]]
+name = "Precision"
+
+[[lean_lib]]
+name = "TableCost"
